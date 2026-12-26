@@ -70,7 +70,7 @@ const $=id=>document.getElementById(id);
 function matrix(w,h){return Array.from({length:h},()=>Array(w).fill(0))}
 function cloneShape(s){return s.map(r=>r.slice())}
 function randomPiece(){let type=1+Math.floor(Math.random()*7);return {matrix:cloneShape(shapes[type]),type,x:3,y:0}}
-function reset(){board=matrix(COLS,ROWS);score=0;lines=0;level=1;dropInterval=850;player=randomPiece();next=randomPiece();over=false;paused=false;running=true;updateStats();hideOverlay();draw();lastTime=0}
+function reset(){board=matrix(COLS,ROWS);score=0;lines=0;level=1;dropCounter=0;lastTime=0;dropInterval=850;player=randomPiece();next=randomPiece();over=false;paused=false;running=true;updateStats();hideOverlay();draw();lastTime=0}
 function updateStats(){$('score').textContent=score;$('level').textContent=level;$('lines').textContent=lines}
 function drawCell(c,x,y,size,context){if(!c)return;context.fillStyle=colors[c];context.fillRect(x*size+1,y*size+1,size-2,size-2);context.fillStyle='#ffffff28';context.fillRect(x*size+2,y*size+2,size-4,Math.max(3,size*.12));context.strokeStyle='#ffffff35';context.lineWidth=1;context.strokeRect(x*size+1.5,y*size+1.5,size-3,size-3)}
 function draw(){const s=canvas.width/COLS;ctx.fillStyle='#0b1423';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#ffffff0c';ctx.lineWidth=1;for(let x=1;x<COLS;x++){ctx.beginPath();ctx.moveTo(x*s,0);ctx.lineTo(x*s,canvas.height);ctx.stroke()}for(let y=1;y<ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*s);ctx.lineTo(canvas.width,y*s);ctx.stroke()}for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)drawCell(board[y][x],x,y,s,ctx);if(player){let ghost={...player,y:player.y};while(!collide(ghost)){ghost.y++}ghost.y--;ghost.matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle='#ffffff18';ctx.fillRect((ghost.x+x)*s+2,(ghost.y+y)*s+2,s-4,s-4)}}));player.matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v)drawCell(player.type,player.x+x,player.y+y,s,ctx)}))}drawNext()}
@@ -83,7 +83,7 @@ function move(dx){if(!running||paused)return;player.x+=dx;if(collide(player))pla
 function rotate(){if(!running||paused)return;let old=player.matrix;player.matrix=old[0].map((_,i)=>old.map(row=>row[i]).reverse());let ox=player.x;let tries=[0,-1,1,-2,2];for(let k of tries){player.x=ox+k;if(!collide(player)){draw();return}}player.x=ox;player.matrix=old}
 function softDrop(){if(!running||paused)return;player.y++;if(collide(player)){player.y--;merge();sweep();spawn()}else score++;updateStats();draw()}
 function hardDrop(){if(!running||paused)return;let dist=0;while(!collide(player)){player.y++;dist++}player.y--;score+=Math.max(0,dist-1)*2;merge();sweep();spawn();updateStats();draw()}
-function tick(t=0){let dt=t-lastTime;lastTime=t;if(running&&!paused){dropCounter+=dt;if(dropCounter>dropInterval){softDrop();dropCounter=0}}requestAnimationFrame(tick)}
+function tick(t=0){if(!lastTime)lastTime=t;const dt=Math.min(t-lastTime,100);lastTime=t;if(running&&!paused){dropCounter+=dt;while(dropCounter>=dropInterval&&running&&!paused){dropCounter-=dropInterval;softDrop()}}requestAnimationFrame(tick)}
 function showOverlay(title,txt,btn){$('ovtitle').textContent=title;$('ovtext').textContent=txt;$('ovbtn').textContent=btn;$('overlay').classList.remove('hidden')}
 function hideOverlay(){$('overlay').classList.add('hidden')}
 function start(){reset()}
