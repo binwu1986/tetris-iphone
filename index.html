@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="俄罗斯方块">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>俄罗斯方块</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2940;--muted:#9fb0c9;--line:#30415d;--accent:#65e6c1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1d3150,#101827 60%);color:#f4f7fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100svh;display:flex;justify-content:center;overscroll-behavior:none}
+.app{width:min(100%,520px);padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:23px;margin:0;letter-spacing:1px}.sub{color:var(--muted);font-size:11px;margin-top:4px}
+.pill{background:#23334c;border:1px solid var(--line);border-radius:20px;padding:7px 10px;font-size:11px;color:#cbd7e8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px}.stat span{display:block;color:var(--muted);font-size:10px}.stat b{display:block;font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:10px;align-items:start}
+.board-wrap{background:#0b1220;border:2px solid #354963;border-radius:13px;padding:5px;box-shadow:0 12px 30px #0005}
+canvas{display:block;width:100%;height:auto;touch-action:none;border-radius:7px}
+.side{display:flex;flex-direction:column;gap:9px}.nextbox,.help{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px}.label{font-size:10px;color:var(--muted);margin-bottom:6px}.nextbox canvas{width:100%;background:#101a2b;border-radius:7px}.help{font-size:10px;line-height:1.55;color:#c2cee0}
+.actions{display:flex;gap:8px}.actions button{flex:1}
+button{border:1px solid #3b526f;background:#263a56;color:#f5f8ff;border-radius:12px;min-height:43px;font-size:13px;font-weight:650;touch-action:manipulation}
+button.primary{background:linear-gradient(135deg,#2b9e91,#247b88);border:0}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.controls button{min-height:58px;font-size:19px;background:#1e3049}
+.controls button small{display:block;font-size:9px;color:#b7c6d9;font-weight:400;margin-top:2px}
+footer{text-align:center;color:#8496b2;font-size:10px}
+.overlay{position:fixed;inset:0;background:#07101dcc;display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
+.dialog{width:min(100%,330px);background:#1b2940;border:1px solid #405574;border-radius:18px;padding:23px;text-align:center;box-shadow:0 20px 60px #0009}
+.dialog h2{margin:0 0 8px;font-size:24px}.dialog p{color:#b6c5da;font-size:13px;line-height:1.6;margin:0 0 18px}.dialog button{width:100%}
+.hidden{display:none!important}
+@media(min-height:800px){.app{gap:15px}.controls button{min-height:64px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>俄罗斯方块</h1><div class="sub">经典消行 · 挑战最高分</div></div><div class="pill">iPhone 版</div></header>
+<section class="stats">
+ <div class="stat"><span>得分 SCORE</span><b id="score">0</b></div>
+ <div class="stat"><span>等级 LEVEL</span><b id="level">1</b></div>
+ <div class="stat"><span>消行 LINES</span><b id="lines">0</b></div>
+</section>
+<section class="main">
+ <div class="board-wrap"><canvas id="board" width="300" height="600" aria-label="游戏区域"></canvas></div>
+ <aside class="side">
+  <div class="nextbox"><div class="label">下一个</div><canvas id="next" width="100" height="100"></canvas></div>
+  <div class="help"><b>操作提示</b><br>← → 移动<br>↓ 加速下落<br>↻ 旋转<br>空格 瞬间落下<br><br>也可使用下方触控按钮。</div>
+ </aside>
+</section>
+<div class="actions"><button class="primary" id="start">开始游戏</button><button id="pause">暂停</button><button id="restart">重新开始</button></div>
+<section class="controls">
+ <button data-act="left">◀<small>左移</small></button>
+ <button data-act="rotate">↻<small>旋转</small></button>
+ <button data-act="right">▶<small>右移</small></button>
+ <button data-act="drop">⬇<small>直接落下</small></button>
+</section>
+<div class="controls" style="grid-template-columns:1fr"><button data-act="down">▼ 加速下落</button></div>
+<footer>本地记录最高分 · 无需注册 · 支持离线游玩</footer>
+</div>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="ovtitle">准备好了吗？</h2><p id="ovtext">移动、旋转方块，填满一整行即可消除。尽可能获得更高分数！</p><button class="primary" id="ovbtn">开始游戏</button></div></div>
+<script>
+(()=>{
+const COLS=10,ROWS=20,canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),nextCanvas=document.getElementById('next'),nctx=nextCanvas.getContext('2d');
+const colors=['','#49c6e5','#4d78e8','#f39a45','#f2d34f','#66d18a','#b477e8','#ed6c83'];
+const shapes=[[],[[1,1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1],[1,1]],[[0,1,1],[1,1,0]],[[0,1,0],[1,1,1]]];
+let board,player,next,score,lines,level,dropCounter,lastTime=0,dropInterval=850,running=false,paused=false,over=false;
+const $=id=>document.getElementById(id);
+function matrix(w,h){return Array.from({length:h},()=>Array(w).fill(0))}
+function cloneShape(s){return s.map(r=>r.slice())}
+function randomPiece(){let type=1+Math.floor(Math.random()*7);return {matrix:cloneShape(shapes[type]),type,x:3,y:0}}
+function reset(){board=matrix(COLS,ROWS);score=0;lines=0;level=1;dropInterval=850;player=randomPiece();next=randomPiece();over=false;paused=false;running=true;updateStats();hideOverlay();draw();lastTime=0}
+function updateStats(){$('score').textContent=score;$('level').textContent=level;$('lines').textContent=lines}
+function drawCell(c,x,y,size,context){if(!c)return;context.fillStyle=colors[c];context.fillRect(x*size+1,y*size+1,size-2,size-2);context.fillStyle='#ffffff28';context.fillRect(x*size+2,y*size+2,size-4,Math.max(3,size*.12));context.strokeStyle='#ffffff35';context.lineWidth=1;context.strokeRect(x*size+1.5,y*size+1.5,size-3,size-3)}
+function draw(){const s=canvas.width/COLS;ctx.fillStyle='#0b1423';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#ffffff0c';ctx.lineWidth=1;for(let x=1;x<COLS;x++){ctx.beginPath();ctx.moveTo(x*s,0);ctx.lineTo(x*s,canvas.height);ctx.stroke()}for(let y=1;y<ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*s);ctx.lineTo(canvas.width,y*s);ctx.stroke()}for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)drawCell(board[y][x],x,y,s,ctx);if(player){let ghost={...player,y:player.y};while(!collide(ghost)){ghost.y++}ghost.y--;ghost.matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle='#ffffff18';ctx.fillRect((ghost.x+x)*s+2,(ghost.y+y)*s+2,s-4,s-4)}}));player.matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v)drawCell(player.type,player.x+x,player.y+y,s,ctx)}))}drawNext()}
+function drawNext(){nctx.fillStyle='#101a2b';nctx.fillRect(0,0,100,100);let m=next.matrix,sz=20,ox=(100-m[0].length*sz)/2,oy=(100-m.length*sz)/2;m.forEach((r,y)=>r.forEach((v,x)=>{if(v){nctx.fillStyle=colors[next.type];nctx.fillRect(ox+x*sz+1,oy+y*sz+1,sz-2,sz-2)}}))}
+function collide(p){for(let y=0;y<p.matrix.length;y++)for(let x=0;x<p.matrix[y].length;x++)if(p.matrix[y][x]){let nx=p.x+x,ny=p.y+y;if(nx<0||nx>=COLS||ny>=ROWS||(ny>=0&&board[ny][nx]))return true}return false}
+function merge(){player.matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v&&player.y+y>=0)board[player.y+y][player.x+x]=player.type}))}
+function sweep(){let count=0;outer:for(let y=ROWS-1;y>=0;y--){for(let x=0;x<COLS;x++)if(!board[y][x])continue outer;board.splice(y,1);board.unshift(Array(COLS).fill(0));count++;y++}if(count){lines+=count;score+=[0,100,300,500,800][count]*level;level=1+Math.floor(lines/10);dropInterval=Math.max(100,850-(level-1)*65);updateStats()}}
+function spawn(){player=next;player.x=Math.floor((COLS-player.matrix[0].length)/2);player.y=0;next=randomPiece();if(collide(player)){running=false;over=true;let best=Number(localStorage.getItem('tetrisBest')||0);if(score>best){best=score;localStorage.setItem('tetrisBest',best)}showOverlay('游戏结束',`本局得分：${score}。最高纪录：${best}。再来一局，挑战更高分！`,'再玩一次')} }
+function move(dx){if(!running||paused)return;player.x+=dx;if(collide(player))player.x-=dx;draw()}
+function rotate(){if(!running||paused)return;let old=player.matrix;player.matrix=old[0].map((_,i)=>old.map(row=>row[i]).reverse());let ox=player.x;let tries=[0,-1,1,-2,2];for(let k of tries){player.x=ox+k;if(!collide(player)){draw();return}}player.x=ox;player.matrix=old}
+function softDrop(){if(!running||paused)return;player.y++;if(collide(player)){player.y--;merge();sweep();spawn()}else score++;updateStats();draw()}
+function hardDrop(){if(!running||paused)return;let dist=0;while(!collide(player)){player.y++;dist++}player.y--;score+=Math.max(0,dist-1)*2;merge();sweep();spawn();updateStats();draw()}
+function tick(t=0){let dt=t-lastTime;lastTime=t;if(running&&!paused){dropCounter+=dt;if(dropCounter>dropInterval){softDrop();dropCounter=0}}requestAnimationFrame(tick)}
+function showOverlay(title,txt,btn){$('ovtitle').textContent=title;$('ovtext').textContent=txt;$('ovbtn').textContent=btn;$('overlay').classList.remove('hidden')}
+function hideOverlay(){$('overlay').classList.add('hidden')}
+function start(){reset()}
+function pause(){if(!running)return;paused=!paused;$('pause').textContent=paused?'继续':'暂停';if(paused)showOverlay('已暂停','休息一下，准备好后继续。','继续游戏');else hideOverlay()}
+$('start').onclick=start;$('restart').onclick=start;$('ovbtn').onclick=()=>{if(paused){paused=false;$('pause').textContent='暂停';hideOverlay()}else start()};$('pause').onclick=pause;
+document.querySelectorAll('[data-act]').forEach(b=>{let act=()=>{let a=b.dataset.act;if(a==='left')move(-1);if(a==='right')move(1);if(a==='rotate')rotate();if(a==='down')softDrop();if(a==='drop')hardDrop()};b.addEventListener('click',act);});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','Spacebar'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowDown')softDrop();else if(e.key==='ArrowUp')rotate();else if(e.key===' '||e.key==='Spacebar')hardDrop();else if(e.key==='p'||e.key==='P')pause()});
+let touchX=null,touchY=null;canvas.addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY},{passive:true});canvas.addEventListener('touchend',e=>{if(touchX===null)return;let t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>25)move(dx>0?1:-1);else if(dy>35)softDrop();else if(Math.abs(dy)<20)rotate();touchX=touchY=null},{passive:true});
+board=matrix(COLS,ROWS);player=randomPiece();next=randomPiece();draw();showOverlay('准备好了吗？','移动、旋转方块，填满一整行即可消除。尽可能获得更高分数！','开始游戏');requestAnimationFrame(tick);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body></html>
